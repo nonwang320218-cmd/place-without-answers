@@ -117,12 +117,9 @@ onMounted(() => {
 function chooseAnotherQuestion() {
   userInteractedWithQuestion = true
   latestQuestionRequest += 1
-  latestCommentRequest += 1
-  loading.value = false
   const alternatives = allQuestions.filter((question) => question.id !== activeQuestion.value.id)
   activeQuestion.value = alternatives[Math.floor(Math.random() * alternatives.length)]!
-  comment.value = ''
-  error.value = ''
+  clearThought()
 }
 
 function clearThought() {
