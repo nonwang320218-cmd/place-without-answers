@@ -3,10 +3,16 @@ import type { Language } from '../composables/useLanguage'
 
 interface AiResponse {
   response?: string
+  question?: unknown
   quickReplies?: unknown
 }
 
 class AiRequestError extends Error {}
+
+export interface DailyContent {
+  question: string
+  quickReplies: string[]
+}
 
 type AiRequest =
   | { type: 'dailyQuestion'; language: Language }
@@ -66,14 +72,41 @@ async function requestModelResponse(
   return content
 }
 
-export function requestDailyQuestion(
+function validateQuickReplies(
+  value: unknown,
   language: Language,
   errors: AiErrors,
-): Promise<string> {
-  return requestModelResponse(
-    { type: 'dailyQuestion', language },
-    errors,
+): string[] {
+  if (!Array.isArray(value) || value.length !== 3 ||
+      !value.every((reply): reply is string => typeof reply === 'string' && reply.trim().length > 0))
+    throw new AiRequestError(errors.invalidQuickReplies)
+
+  const replies = value.map((reply) => reply.trim())
+  const normalized = replies.map((reply) =>
+    reply.normalize('NFKC').replace(/\s+/g, ' ').toLocaleLowerCase(),
   )
+  const tooLong = replies.some((reply) => language === 'zh-CN'
+    ? Array.from(reply).length > 10
+    : reply.split(/\s+/).length > 6,
+  )
+  if (new Set(normalized).size !== 3 || tooLong)
+    throw new AiRequestError(errors.invalidQuickReplies)
+
+  return replies
+}
+
+export async function requestDailyContent(
+  language: Language,
+  errors: AiErrors,
+): Promise<DailyContent> {
+  const data = await requestAiResponse({ type: 'dailyQuestion', language }, errors)
+  const question = typeof data.question === 'string' ? data.question.trim() : ''
+  if (!question) throw new AiRequestError(errors.empty)
+
+  return {
+    question,
+    quickReplies: validateQuickReplies(data.quickReplies, language, errors),
+  }
 }
 
 export function requestComment(
@@ -97,20 +130,5 @@ export async function requestQuickReplies(
     { type: 'quickReplies', question, language },
     errors,
   )
-  const replies = data.quickReplies
-  if (!Array.isArray(replies) || replies.length !== 3 ||
-      !replies.every((reply): reply is string => typeof reply === 'string' && reply.trim().length > 0))
-    throw new AiRequestError(errors.invalidQuickReplies)
-
-  const normalized = replies.map((reply) =>
-    reply.trim().normalize('NFKC').replace(/\s+/g, ' ').toLocaleLowerCase(),
-  )
-  const tooLong = replies.some((reply) => language === 'zh-CN'
-    ? Array.from(reply.trim()).length > 10
-    : reply.trim().split(/\s+/).length > 6,
-  )
-  if (new Set(normalized).size !== 3 || tooLong)
-    throw new AiRequestError(errors.invalidQuickReplies)
-
-  return replies.map((reply) => reply.trim())
+  return validateQuickReplies(data.quickReplies, language, errors)
 }

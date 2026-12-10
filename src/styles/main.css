@@ -389,26 +389,6 @@ button:disabled {
   opacity: 0.5;
 }
 
-.quick-replies-error {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.quick-replies-retry {
-  padding: 3px 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  cursor: pointer;
-  font-size: 12px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .thought-editor {
   flex: 0 0 auto;
   padding-top: 11px;

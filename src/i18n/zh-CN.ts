@@ -23,8 +23,10 @@ export default {
     another: '换一个问题',
     quickReplyPrompt: '选一句回答，看看阿水怎么说',
     quickRepliesLoading: '阿水正在想几个选项……',
-    quickRepliesError: '暂时没能生成选项。',
-    quickRepliesRetry: '再试一次',
+    quickRepliesFallback: '暂用通用选项',
+    quickReplyOne: '看情况吧',
+    quickReplyTwo: '我还没想好',
+    quickReplyThree: '试试看',
     categories: {
       philosophy: '生活选择',
       absurd: '日常意外',

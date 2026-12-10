@@ -23,8 +23,10 @@ export default {
     another: 'Another question',
     quickReplyPrompt: 'Pick a reply and see what Ashui says',
     quickRepliesLoading: 'Ashui is coming up with options…',
-    quickRepliesError: "Couldn't generate options this time.",
-    quickRepliesRetry: 'Try again',
+    quickRepliesFallback: 'Using general options',
+    quickReplyOne: 'It depends.',
+    quickReplyTwo: 'Not sure yet.',
+    quickReplyThree: 'Give it a try.',
     categories: {
       philosophy: 'Everyday choices',
       absurd: 'Daily surprises',

@@ -5,14 +5,16 @@ export const aiConfig = {
   timeoutMs: 60_000,
   dailyQuestionPrompt: {
     'zh-CN': [
-      '每天写一个关于普通人日常生活的问题，围绕吃饭、通勤、工作、家务、花钱、睡觉或人际相处等具体小事。',
-      '贴近生活、有共鸣、简单直接，带一点自然的幽默，不要引用新闻或社会热点，不要上升到哲学，也不要评价用户。',
-      '尽量不超过30个汉字，只输出一个问题，不加解释。',
+      '生成一条关于普通人日常生活的简短问题，并为这道题生成三条可以直接选择的具体回答。',
+      '题目围绕吃饭、通勤、工作、家务、花钱、睡觉或人际相处等小事，贴近生活、简单自然，尽量不超过30个汉字。',
+      '三个回答必须直接回答题目，彼此不同，每条不超过10个汉字（含标点）。',
+      '只输出合法 JSON 对象，格式为 {"question":"题目","quickReplies":["回答一","回答二","回答三"]}。',
     ].join(' '),
     'en-US': [
-      'Write one question about ordinary everyday life, such as meals, commuting, work, chores, spending, sleep, or getting along with people.',
-      'Keep it concrete, relatable, simple, and lightly humorous. Do not refer to news or current events, turn it into philosophy, or judge the user.',
-      'Keep it to one short sentence. Return only the question.',
+      'Write one short question about ordinary everyday life, such as meals, commuting, work, chores, spending, sleep, or relationships.',
+      'Keep it concrete, relatable, simple, and lightly humorous. Also write three specific answers a user could choose for that question.',
+      'Each answer must directly answer the question, be distinct, and use no more than six words.',
+      'Return only valid JSON in this format: {"question":"...","quickReplies":["...","...","..."]}.',
     ].join(' '),
   } satisfies Record<Language, string>,
   quickRepliesPrompt: {

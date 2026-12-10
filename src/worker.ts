@@ -135,26 +135,31 @@ function getUserMessage(request: AiRequest): string {
     : `Question: ${request.question}\n\nMy thought: ${request.thought}`
 }
 
-function parseQuickReplies(content: string, language: AiRequest['language']): string[] {
+function parseJsonObject(content: string): Record<string, unknown> {
   const jsonStart = content.indexOf('{')
   const jsonEnd = content.lastIndexOf('}')
   if (jsonStart < 0 || jsonEnd <= jsonStart)
-    throw new Error('The model did not return a JSON object for quick replies.')
+    throw new Error('The model did not return a JSON object.')
 
   let parsed: unknown
   try {
     parsed = JSON.parse(content.slice(jsonStart, jsonEnd + 1)) as unknown
   } catch {
-    throw new Error('The model returned invalid JSON for quick replies.')
+    throw new Error('The model returned invalid JSON.')
   }
 
-  if (typeof parsed !== 'object' || parsed === null ||
-      !('replies' in parsed) || !Array.isArray(parsed.replies))
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed))
+    throw new Error('The model response was not a JSON object.')
+  return parsed as Record<string, unknown>
+}
+
+function parseQuickReplies(value: unknown, language: AiRequest['language']): string[] {
+  if (!Array.isArray(value))
     throw new Error('The model response did not contain a replies array.')
 
   const replies: string[] = []
   const seen = new Set<string>()
-  for (const candidate of parsed.replies) {
+  for (const candidate of value) {
     if (typeof candidate !== 'string') continue
     const reply = candidate.trim()
     const normalized = reply.normalize('NFKC').replace(/\s+/g, ' ').toLocaleLowerCase()
@@ -171,6 +176,18 @@ function parseQuickReplies(content: string, language: AiRequest['language']): st
   if (replies.length !== 3)
     throw new Error('The model must return three distinct quick replies.')
   return replies
+}
+
+function parseDailyContent(content: string, language: AiRequest['language']) {
+  const parsed = parseJsonObject(content)
+  const question = typeof parsed.question === 'string' ? parsed.question.trim() : ''
+  if (!question || question.length > maxQuestionLength)
+    throw new Error('The model must return a valid daily question.')
+
+  return {
+    question,
+    quickReplies: parseQuickReplies(parsed.quickReplies, language),
+  }
 }
 
 async function handleAiRequest(request: Request, env: Env): Promise<Response> {
@@ -223,8 +240,8 @@ async function handleAiRequest(request: Request, env: Env): Promise<Response> {
           messages,
           stream: false,
           think: false,
-          ...(input.type === 'quickReplies' ? { format: 'json' } : {}),
-          options: { temperature: 1.0, num_predict: input.type === 'quickReplies' ? 512 : 256 },
+          ...(input.type !== 'comment' ? { format: 'json' } : {}),
+          options: { temperature: 1.0, num_predict: input.type === 'comment' ? 256 : 512 },
         }),
       })
       const result = await ollamaResponse.json() as {
@@ -239,9 +256,9 @@ async function handleAiRequest(request: Request, env: Env): Promise<Response> {
       const result = await env.AI.run(env.AI_MODEL, {
         messages,
         temperature: 1.0,
-        max_completion_tokens: input.type === 'quickReplies' ? 512 : 256,
+        max_completion_tokens: input.type === 'comment' ? 256 : 512,
         chat_template_kwargs: { enable_thinking: false },
-        ...(input.type === 'quickReplies'
+        ...(input.type !== 'comment'
           ? { response_format: { type: 'json_object' as const } }
           : {}),
       })
@@ -252,8 +269,10 @@ async function handleAiRequest(request: Request, env: Env): Promise<Response> {
       console.error(`${provider} returned an empty response.`)
       return jsonResponse({ error: 'The AI service returned an empty response.' }, 502)
     }
+    if (input.type === 'dailyQuestion')
+      return jsonResponse(parseDailyContent(response, input.language))
     if (input.type === 'quickReplies')
-      return jsonResponse({ quickReplies: parseQuickReplies(response, input.language) })
+      return jsonResponse({ quickReplies: parseQuickReplies(parseJsonObject(response).quickReplies, input.language) })
 
     return jsonResponse({ response })
   } catch (error) {
