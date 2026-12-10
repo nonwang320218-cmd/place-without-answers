@@ -10,7 +10,6 @@ interface Env {
         temperature: number
         max_completion_tokens: number
         chat_template_kwargs: { enable_thinking: boolean }
-        response_format?: { type: 'json_object' }
       },
     ): Promise<{
       response?: string
@@ -117,36 +116,6 @@ function getUserMessage(request: AiRequest): string {
     : `Question: ${request.question}\n\nMy thought: ${request.thought}`
 }
 
-function parseComments(response: string): string[] {
-  let value: unknown
-  try {
-    value = JSON.parse(response) as unknown
-  } catch {
-    throw new Error('The AI service returned invalid comment JSON.')
-  }
-
-  if (typeof value !== 'object' || value === null ||
-      !Array.isArray((value as Record<string, unknown>).comments))
-    throw new Error('The AI service returned an invalid comment response.')
-
-  const comments: string[] = []
-  const seen = new Set<string>()
-  for (const candidate of (value as { comments: unknown[] }).comments) {
-    if (typeof candidate !== 'string') continue
-    const comment = candidate.trim()
-    const normalized = comment.normalize('NFKC').replace(/\s+/g, ' ').toLocaleLowerCase()
-    if (!normalized || seen.has(normalized)) continue
-
-    seen.add(normalized)
-    comments.push(comment)
-    if (comments.length === 2) break
-  }
-
-  if (comments.length === 0)
-    throw new Error('The AI service returned no usable comments.')
-  return comments
-}
-
 async function handleAiRequest(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'POST')
     return jsonResponse({ error: 'Method not allowed.' }, 405)
@@ -195,8 +164,7 @@ async function handleAiRequest(request: Request, env: Env): Promise<Response> {
           messages,
           stream: false,
           think: false,
-          ...(input.type === 'comment' ? { format: 'json' } : {}),
-          options: { temperature: 1.0, num_predict: input.type === 'comment' ? 512 : 256 },
+          options: { temperature: 1.0, num_predict: 256 },
         }),
       })
       const result = await ollamaResponse.json() as {
@@ -211,9 +179,8 @@ async function handleAiRequest(request: Request, env: Env): Promise<Response> {
       const result = await env.AI.run(env.AI_MODEL, {
         messages,
         temperature: 1.0,
-        max_completion_tokens: input.type === 'comment' ? 512 : 256,
+        max_completion_tokens: 256,
         chat_template_kwargs: { enable_thinking: false },
-        ...(input.type === 'comment' ? { response_format: { type: 'json_object' as const } } : {}),
       })
       response = result.choices?.[0]?.message?.content?.trim() || result.response?.trim()
     }
@@ -222,8 +189,6 @@ async function handleAiRequest(request: Request, env: Env): Promise<Response> {
       console.error(`${provider} returned an empty response.`)
       return jsonResponse({ error: 'The AI service returned an empty response.' }, 502)
     }
-    if (input.type === 'comment')
-      return jsonResponse({ comments: parseComments(response) })
     return jsonResponse({ response })
   } catch (error) {
     console.error(`${provider} request failed.`, error)

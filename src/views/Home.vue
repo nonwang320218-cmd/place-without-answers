@@ -10,14 +10,13 @@ import questions from '../data/questions.json'
 import quotes from '../data/quotes.json'
 import { requestComment, requestDailyQuestion } from '../services/aiService'
 
-const emit = defineEmits<{ commentChoicesShown: [] }>()
 const { t, locale } = useI18n()
 const { language } = useLanguage()
 const allQuestions = questions as Question[]
 const activeQuestion = ref(allQuestions[Math.floor(Math.random() * allQuestions.length)]!)
 const selectedQuote = quotes[Math.floor(Math.random() * quotes.length)]!
 const thought = ref('')
-const comments = ref<string[]>([])
+const comment = ref('')
 const error = ref('')
 const loading = ref(false)
 const dailyNotice = ref('')
@@ -134,7 +133,7 @@ function clearThought() {
   latestCommentRequest += 1
   loading.value = false
   thought.value = ''
-  comments.value = []
+  comment.value = ''
   error.value = ''
 }
 
@@ -144,7 +143,7 @@ async function submitThought(quickReply?: string) {
 
   thought.value = submittedThought
   loading.value = true
-  comments.value = []
+  comment.value = ''
   error.value = ''
   const requestId = ++latestCommentRequest
   const requestedLanguage = language.value
@@ -157,7 +156,7 @@ async function submitThought(quickReply?: string) {
       requestedLanguage,
       getAiErrors(),
     )
-    if (requestId === latestCommentRequest) comments.value = response
+    if (requestId === latestCommentRequest) comment.value = response
   } catch (reason) {
     if (requestId === latestCommentRequest)
       error.value = reason instanceof Error ? reason.message : t('errors.unknown')
@@ -202,12 +201,11 @@ async function submitThought(quickReply?: string) {
     />
 
     <AIComment
-      :comments="comments"
+      :comment="comment"
       :question="currentQuestionText"
       :error="error"
       :loading="loading"
       @retry="submitThought"
-      @choices-shown="emit('commentChoicesShown')"
     />
 
     <aside class="quiet-note" aria-live="polite">

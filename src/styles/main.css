@@ -526,58 +526,6 @@ button:disabled {
   white-space: pre-wrap;
 }
 
-.comment-choices {
-  margin: 8px 0 0 25px;
-}
-
-.comment-choice-prompt {
-  margin: 0 0 8px;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.comment-choice-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.comment-choice {
-  display: flex;
-  min-height: 68px;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-  font-family: var(--serif);
-  font-size: 15px;
-  line-height: 1.55;
-  text-align: left;
-  transition: border-color 160ms ease, background-color 160ms ease;
-}
-
-.comment-choice:hover {
-  border-color: var(--accent);
-  background: var(--surface);
-}
-
-.comment-choice.selected {
-  border-color: var(--accent);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-
-.comment-choice-selected {
-  color: var(--accent-strong);
-  font-family: inherit;
-  font-size: 10px;
-}
-
 .comment-error {
   margin: 7px 0 0 25px;
   color: var(--muted);
@@ -830,10 +778,6 @@ button:disabled {
 
   .quick-replies-options {
     gap: 5px;
-  }
-
-  .comment-choice-list {
-    grid-template-columns: 1fr;
   }
 
   .thought-editor {
