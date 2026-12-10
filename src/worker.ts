@@ -1,6 +1,7 @@
 import { aiConfig } from './config/ai'
 
 interface Env {
+  AI_PROVIDER?: string
   AI: {
     run(
       model: string,
@@ -16,6 +17,8 @@ interface Env {
     }>
   }
   AI_MODEL: string
+  OLLAMA_BASE_URL?: string
+  OLLAMA_MODEL?: string
   ASSETS: { fetch(request: Request): Promise<Response> }
 }
 
@@ -133,27 +136,62 @@ async function handleAiRequest(request: Request, env: Env): Promise<Response> {
     throw error
   }
 
-  try {
-    const result = await env.AI.run(env.AI_MODEL, {
-      messages: [
-        { role: 'system', content: input.type === 'dailyQuestion'
-          ? aiConfig.dailyQuestionPrompt[input.language]
-          : aiConfig.systemPrompt[input.language] },
-        { role: 'user', content: getUserMessage(input) },
-      ],
-      temperature: 0.85,
-      max_completion_tokens: 256,
-      chat_template_kwargs: { enable_thinking: false },
-    })
+  const providerSetting = env.AI_PROVIDER ?? 'cloudflare'
+  if (providerSetting !== 'ollama' && providerSetting !== 'cloudflare') {
+    console.error(`Unsupported AI_PROVIDER: ${providerSetting}`)
+    return jsonResponse({ error: 'The AI provider configuration is invalid.' }, 500)
+  }
+  const provider = providerSetting === 'ollama' ? 'Ollama' : 'Workers AI'
 
-    const response = result.choices?.[0]?.message?.content?.trim() || result.response?.trim()
+  try {
+    const messages = [
+      { role: 'system' as const, content: input.type === 'dailyQuestion'
+        ? aiConfig.dailyQuestionPrompt[input.language]
+        : aiConfig.systemPrompt[input.language] },
+      { role: 'user' as const, content: getUserMessage(input) },
+    ]
+
+    let response: string | undefined
+    if (providerSetting === 'ollama') {
+      if (!env.OLLAMA_BASE_URL || !env.OLLAMA_MODEL)
+        throw new Error('OLLAMA_BASE_URL and OLLAMA_MODEL are required when AI_PROVIDER is ollama.')
+
+      const ollamaResponse = await fetch(`${env.OLLAMA_BASE_URL.replace(/\/+$/, '')}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: env.OLLAMA_MODEL,
+          messages,
+          stream: false,
+          think: false,
+          options: { temperature: 1.0, num_predict: 256 },
+        }),
+      })
+      const result = await ollamaResponse.json() as {
+        error?: string
+        message?: { content?: string }
+      }
+      if (!ollamaResponse.ok)
+        throw new Error(result.error || `Ollama returned HTTP ${ollamaResponse.status}.`)
+
+      response = result.message?.content?.trim()
+    } else {
+      const result = await env.AI.run(env.AI_MODEL, {
+        messages,
+        temperature: 1.0,
+        max_completion_tokens: 256,
+        chat_template_kwargs: { enable_thinking: false },
+      })
+      response = result.choices?.[0]?.message?.content?.trim() || result.response?.trim()
+    }
+
     if (!response) {
-      console.error('Workers AI returned an empty response.')
+      console.error(`${provider} returned an empty response.`)
       return jsonResponse({ error: 'The AI service returned an empty response.' }, 502)
     }
     return jsonResponse({ response })
   } catch (error) {
-    console.error('Workers AI request failed.', error)
+    console.error(`${provider} request failed.`, error)
     return jsonResponse({ error: 'The AI service is temporarily unavailable.' }, 502)
   }
 }

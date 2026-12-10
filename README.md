@@ -30,7 +30,9 @@ pnpm preview
 
 GitHub Actions 自动部署需要在仓库设置以下 Actions secrets：`CLOUDFLARE_API_TOKEN`（具有 Workers Scripts 编辑权限及 Workers AI 使用权限的 API Token）和 `CLOUDFLARE_ACCOUNT_ID`。配置后，推送到 `main` 或手动运行 “Deploy to Cloudflare Workers” 工作流即可部署。不要把 API Token 写入代码或 `VITE_` 环境变量。
 
-本地开发时，在一个终端运行 `pnpm exec wrangler dev --port 8787`，在另一个终端运行 `pnpm dev`；Vite 会把 `/api` 请求代理给 Worker。Workers AI 本地开发会远程调用 Cloudflare 并产生正常用量费用，需要已登录且账户已启用 Workers AI。
+本地可以用 Ollama 测试，不需要把请求发到 Cloudflare。安装并启动 Ollama，下载模型后，将 `.dev.vars.example` 复制为 `.dev.vars`（该文件已被 Git 忽略）；默认配置使用 `gemma4:e2b-it-q4_K_M`。然后在一个终端运行 `pnpm exec wrangler dev --port 8787`，另一个终端运行 `pnpm dev`；Vite 会把 `/api` 请求代理给 Worker，Worker 再调用 `http://127.0.0.1:11434`。
+
+若要改用 Cloudflare Workers AI 本地开发，删除 `.dev.vars` 或将 `AI_PROVIDER` 改为 `cloudflare`。此时请求会远程调用 Cloudflare 并产生正常用量费用，需要已登录且账户已启用 Workers AI。
 
 浏览和更换题目不依赖 AI。阿水服务不可用时，评论区域会显示本地化错误。提交的想法和问题会发送到 Cloudflare Workers AI 生成短评，不会发送给网站访问统计服务。
 
