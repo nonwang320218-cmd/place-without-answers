@@ -736,7 +736,7 @@ button:disabled {
   .thought-editor textarea {
     height: clamp(56px, 9vh, 76px);
     min-height: 52px;
-    font-size: 14px;
+    font-size: 16px;
   }
 
   .editor-bottom {
