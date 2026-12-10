@@ -18,21 +18,27 @@ pnpm build
 pnpm preview
 ```
 
-## 阿水本地 AI
+## Cloudflare Workers AI
 
-阿水默认向 `http://localhost:11434/api/chat` 发送非流式请求，模型为 `gemma4:e2b-it-q4_K_M`。服务地址、模型、超时与中英文系统提示统一放在 `src/config/ai.ts`。
+网站和 `/api/ai` 接口由同一个 Cloudflare Worker 提供。AI 模型通过 Worker 的 Workers AI binding 调用，浏览器不会接触 Cloudflare API Token。默认模型为 `@cf/meta/llama-3.1-8b-instruct`，可在 `wrangler.jsonc` 的 `AI_MODEL` 中调整。
 
-1. 启动阿水所连接的本地 AI 服务，并确保已准备好配置中的模型。
-2. 运行开发服务器并在浏览器打开页面。
-3. 如果浏览器因跨域策略阻止请求，在本地 AI 服务中允许当前网站来源（开发模式通常为 `http://localhost:5173`），然后重启服务。
+首次部署前：
 
-浏览和更换题目不依赖 AI。阿水服务不可用时，评论区域会显示本地化错误；用户输入不会发送到第三方服务。
+1. 安装依赖并登录 Cloudflare：`pnpm install`、`pnpm exec wrangler login`。
+2. 在 Cloudflare 账户启用 Workers AI，并确认账户有 Workers AI 使用额度。
+3. 运行 `pnpm deploy`，构建网站并部署 Worker。部署完成后，Wrangler 会显示网站地址。
+
+GitHub Actions 自动部署需要在仓库设置以下 Actions secrets：`CLOUDFLARE_API_TOKEN`（具有 Workers Scripts 编辑权限及 Workers AI 使用权限的 API Token）和 `CLOUDFLARE_ACCOUNT_ID`。配置后，推送到 `main` 或手动运行 “Deploy to Cloudflare Workers” 工作流即可部署。不要把 API Token 写入代码或 `VITE_` 环境变量。
+
+本地开发时，在一个终端运行 `pnpm exec wrangler dev --port 8787`，在另一个终端运行 `pnpm dev`；Vite 会把 `/api` 请求代理给 Worker。本地运行 AI binding 可能需要已登录且账户已启用 Workers AI。
+
+浏览和更换题目不依赖 AI。阿水服务不可用时，评论区域会显示本地化错误。提交的想法和问题会发送到 Cloudflare Workers AI 生成短评，不会发送给网站访问统计服务。
 
 ## 每日生活问题
 
-- 页面每天会请求本机 Gemma 生成一个贴近日常生活的问题，并按日期和语言缓存在当前浏览器中。
+- 页面每天会请求 Cloudflare Workers AI 生成一个贴近日常生活的问题，并按日期和语言缓存在当前浏览器中。
 - 生成失败时会从站内生活问题中随机展示一个；浏览、换题和填写想法均不需要新闻服务。
-- 问题与短评都只通过本机 `http://localhost:11434/api/chat` 生成，不接入新闻源。公网访客要使用 AI，仍需在自己的电脑运行本机模型，或另行部署受保护的推理服务。
+- 问题与短评都通过同源 `/api/ai` 接口生成，不接入新闻源。
 
 ## 每日访问统计
 
@@ -53,4 +59,4 @@ pnpm preview
 
 ## 技术
 
-Vue 3、TypeScript、Vite、Tailwind CSS 4、Vue I18n、Lucide Vue Next、VueUse。布局采用移动端优先的自定义 CSS；不依赖账号、数据库、云端 AI 或第三方密钥。
+Vue 3、TypeScript、Vite、Tailwind CSS 4、Vue I18n、Lucide Vue Next、VueUse、Cloudflare Workers AI。布局采用移动端优先的自定义 CSS；不依赖账号或数据库。

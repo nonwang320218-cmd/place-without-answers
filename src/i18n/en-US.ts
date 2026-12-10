@@ -53,7 +53,7 @@ export default {
       'Some socks may really have gone somewhere else.',
     ],
     back: 'Back to a question',
-    privacy: 'Your thoughts go only to your local Ashui service, never to analytics. If enabled, Umami receives page visits only.',
+    privacy: 'Your thoughts are sent to Cloudflare Workers AI to generate a comment, never to analytics. If enabled, Umami receives page visits only.',
   },
   footer: {
     note: 'A question can remain unanswered for now.',
@@ -61,8 +61,8 @@ export default {
   },
   errors: {
     timeout: 'That took a while. The model may still be loading; you can try again shortly.',
-    connection: 'Could not reach Ashui. Check that the local service is running and that your browser can access localhost.',
-    http: 'Ashui returned an error (HTTP {status}). Check the service and model settings.',
+    connection: 'Could not reach the cloud Ashui service. Check your connection and try again.',
+    http: 'The cloud Ashui service returned an error (HTTP {status}). Please try again later.',
     empty: 'The model returned no words this time. Try again, or choose another question.',
     unknown: 'Something unexpected happened. Please try again in a moment.',
     dailyQuestion: "Today's everyday question couldn't be generated; here's one from the collection instead.",

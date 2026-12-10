@@ -1,8 +1,7 @@
 import type { Language } from '../composables/useLanguage'
 
 export const aiConfig = {
-  endpoint: 'http://localhost:11434/api/chat',
-  model: 'gemma4:e2b-it-q4_K_M',
+  endpoint: '/api/ai',
   timeoutMs: 60_000,
   dailyQuestionPrompt: {
     'zh-CN': [

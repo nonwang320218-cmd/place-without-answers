@@ -1,13 +1,18 @@
 import { aiConfig } from '../config/ai'
 import type { Language } from '../composables/useLanguage'
 
-interface AiChatResponse {
-  message?: {
-    content?: string
-  }
+interface AiResponse {
+  response?: string
 }
 
 class AiRequestError extends Error {}
+
+interface AiRequest {
+  type: 'dailyQuestion' | 'comment'
+  language: Language
+  question?: string
+  thought?: string
+}
 
 interface AiErrors {
   timeout: string
@@ -18,8 +23,7 @@ interface AiErrors {
 }
 
 async function requestModelResponse(
-  systemPrompt: string,
-  userMessage: string,
+  request: AiRequest,
   errors: AiErrors,
 ): Promise<string> {
   const controller = new AbortController()
@@ -32,15 +36,7 @@ async function requestModelResponse(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
-        body: JSON.stringify({
-          model: aiConfig.model,
-          stream: false,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userMessage },
-          ],
-          options: { temperature: 0.85 },
-        }),
+        body: JSON.stringify(request),
       })
     } catch (error) {
       if (controller.signal.aborted) throw new AiRequestError(errors.timeout)
@@ -50,8 +46,8 @@ async function requestModelResponse(
 
     if (!response.ok) throw new AiRequestError(errors.http(response.status))
 
-    const data = await response.json() as AiChatResponse
-    const content = data.message?.content?.trim()
+    const data = await response.json() as AiResponse
+    const content = data.response?.trim()
     if (!content) throw new AiRequestError(errors.empty)
     return content
   } catch (error) {
@@ -68,8 +64,7 @@ export function requestDailyQuestion(
   errors: AiErrors,
 ): Promise<string> {
   return requestModelResponse(
-    aiConfig.dailyQuestionPrompt[language],
-    language === 'zh-CN' ? '请生成今天的生活问题。' : 'Please generate today’s everyday-life question.',
+    { type: 'dailyQuestion', language },
     errors,
   )
 }
@@ -80,9 +75,8 @@ export function requestComment(
   language: Language,
   errors: AiErrors,
 ): Promise<string> {
-  const userMessage = language === 'zh-CN'
-    ? `问题：${question}\n\n我的想法：${thought}`
-    : `Question: ${question}\n\nMy thought: ${thought}`
-
-  return requestModelResponse(aiConfig.systemPrompt[language], userMessage, errors)
+  return requestModelResponse(
+    { type: 'comment', language, question, thought },
+    errors,
+  )
 }

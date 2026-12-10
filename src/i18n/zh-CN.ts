@@ -53,7 +53,7 @@ export default {
       '有些袜子可能真的去了别的地方。',
     ],
     back: '回到一个问题',
-    privacy: '你的想法只发送到本地阿水服务，不会交给统计服务；若启用统计，Umami 只接收页面访问数据。',
+    privacy: '你的想法会发送到 Cloudflare Workers AI 生成短评，不会发送给统计服务；若启用统计，Umami 只接收页面访问数据。',
   },
   footer: {
     note: '问题可以暂时没有答案。',
@@ -61,8 +61,8 @@ export default {
   },
   errors: {
     timeout: '等待太久了。模型可能正在慢慢加载，稍后可以再试。',
-    connection: '没有连上阿水本地服务。请确认服务已启动，并检查浏览器是否允许访问 localhost。',
-    http: '阿水服务返回了错误（HTTP {status}）。请检查服务和模型配置。',
+    connection: '没有连上云端阿水服务，请检查网络连接后重试。',
+    http: '云端阿水服务返回了错误（HTTP {status}）。请稍后重试。',
     empty: '模型没有给出文字回复。再问一次，或换一个问题试试。',
     unknown: '刚才发生了一点意外。请稍后重试。',
     dailyQuestion: '今天的生活题暂时没生成，先看看下面的问题。',
