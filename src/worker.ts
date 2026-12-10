@@ -7,20 +7,21 @@ interface Env {
       input: {
         messages: Array<{ role: 'system' | 'user'; content: string }>
         temperature: number
-        max_tokens: number
+        max_completion_tokens: number
+        chat_template_kwargs: { enable_thinking: boolean }
       },
-    ): Promise<{ response?: string }>
+    ): Promise<{
+      response?: string
+      choices?: Array<{ message?: { content?: string } }>
+    }>
   }
   AI_MODEL: string
   ASSETS: { fetch(request: Request): Promise<Response> }
 }
 
-interface AiRequest {
-  type: 'dailyQuestion' | 'comment'
-  language: 'zh-CN' | 'en-US'
-  question?: string
-  thought?: string
-}
+type AiRequest =
+  | { type: 'dailyQuestion'; language: 'zh-CN' | 'en-US' }
+  | { type: 'comment'; language: 'zh-CN' | 'en-US'; question: string; thought: string }
 
 const maxRequestBytes = 64 * 1024
 const maxQuestionLength = 500
@@ -116,7 +117,11 @@ async function handleAiRequest(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'POST')
     return jsonResponse({ error: 'Method not allowed.' }, 405)
 
-  if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json'))
+  const contentType = request.headers.get('Content-Type')
+    ?.split(';', 1)[0]
+    ?.trim()
+    .toLowerCase()
+  if (contentType !== 'application/json')
     return jsonResponse({ error: 'Content-Type must be application/json.' }, 415)
 
   let input: AiRequest
@@ -137,10 +142,11 @@ async function handleAiRequest(request: Request, env: Env): Promise<Response> {
         { role: 'user', content: getUserMessage(input) },
       ],
       temperature: 0.85,
-      max_tokens: 256,
+      max_completion_tokens: 256,
+      chat_template_kwargs: { enable_thinking: false },
     })
 
-    const response = result.response?.trim()
+    const response = result.choices?.[0]?.message?.content?.trim() || result.response?.trim()
     if (!response) {
       console.error('Workers AI returned an empty response.')
       return jsonResponse({ error: 'The AI service returned an empty response.' }, 502)

@@ -20,7 +20,7 @@ pnpm preview
 
 ## Cloudflare Workers AI
 
-网站和 `/api/ai` 接口由同一个 Cloudflare Worker 提供。AI 模型通过 Worker 的 Workers AI binding 调用，浏览器不会接触 Cloudflare API Token。默认模型为 `@cf/meta/llama-3.1-8b-instruct`，可在 `wrangler.jsonc` 的 `AI_MODEL` 中调整。
+网站和 `/api/ai` 接口由同一个 Cloudflare Worker 提供。AI 模型通过 Worker 的 Workers AI binding 调用，浏览器不会接触 Cloudflare API Token。默认模型为 `@cf/zai-org/glm-4.7-flash`，可在 `wrangler.jsonc` 的 `AI_MODEL` 中调整。
 
 首次部署前：
 
@@ -30,7 +30,7 @@ pnpm preview
 
 GitHub Actions 自动部署需要在仓库设置以下 Actions secrets：`CLOUDFLARE_API_TOKEN`（具有 Workers Scripts 编辑权限及 Workers AI 使用权限的 API Token）和 `CLOUDFLARE_ACCOUNT_ID`。配置后，推送到 `main` 或手动运行 “Deploy to Cloudflare Workers” 工作流即可部署。不要把 API Token 写入代码或 `VITE_` 环境变量。
 
-本地开发时，在一个终端运行 `pnpm exec wrangler dev --port 8787`，在另一个终端运行 `pnpm dev`；Vite 会把 `/api` 请求代理给 Worker。本地运行 AI binding 可能需要已登录且账户已启用 Workers AI。
+本地开发时，在一个终端运行 `pnpm exec wrangler dev --port 8787`，在另一个终端运行 `pnpm dev`；Vite 会把 `/api` 请求代理给 Worker。Workers AI 本地开发会远程调用 Cloudflare 并产生正常用量费用，需要已登录且账户已启用 Workers AI。
 
 浏览和更换题目不依赖 AI。阿水服务不可用时，评论区域会显示本地化错误。提交的想法和问题会发送到 Cloudflare Workers AI 生成短评，不会发送给网站访问统计服务。
 
