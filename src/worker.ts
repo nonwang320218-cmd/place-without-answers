@@ -10,6 +10,7 @@ interface Env {
         temperature: number
         max_completion_tokens: number
         chat_template_kwargs: { enable_thinking: boolean }
+        response_format?: { type: 'json_object' }
       },
     ): Promise<{
       response?: string
@@ -240,6 +241,9 @@ async function handleAiRequest(request: Request, env: Env): Promise<Response> {
         temperature: 1.0,
         max_completion_tokens: input.type === 'quickReplies' ? 512 : 256,
         chat_template_kwargs: { enable_thinking: false },
+        ...(input.type === 'quickReplies'
+          ? { response_format: { type: 'json_object' as const } }
+          : {}),
       })
       response = result.choices?.[0]?.message?.content?.trim() || result.response?.trim()
     }
