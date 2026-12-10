@@ -22,6 +22,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: cp .env.example .env.production
       - run: pnpm build
       - uses: cloudflare/wrangler-action@v3
         with:
