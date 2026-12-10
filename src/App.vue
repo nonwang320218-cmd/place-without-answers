@@ -19,14 +19,19 @@ watch(language, (value) => {
 }, { immediate: true })
 
 const currentPage = ref<'home' | 'about'>('home')
+const snowfallFocusTrigger = ref(0)
+
+function focusSnowfallOnChoices() {
+  snowfallFocusTrigger.value += 1
+}
 </script>
 
 <template>
   <div class="site-shell">
-    <SnowfallBackground />
+    <SnowfallBackground :focus-trigger="snowfallFocusTrigger" />
     <AppHeader @open-about="currentPage = 'about'" />
     <main v-show="currentPage === 'home'" class="site-main">
-      <Home />
+      <Home @comment-choices-shown="focusSnowfallOnChoices" />
     </main>
     <main v-show="currentPage === 'about'" class="site-main about-main">
       <AboutView @close="currentPage = 'home'" />

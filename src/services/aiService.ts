@@ -3,6 +3,7 @@ import type { Language } from '../composables/useLanguage'
 
 interface AiResponse {
   response?: string
+  comments?: unknown
 }
 
 class AiRequestError extends Error {}
@@ -70,14 +71,36 @@ export function requestDailyQuestion(
   return requestModelResponse({ type: 'dailyQuestion', language }, errors)
 }
 
-export function requestComment(
+export async function requestComment(
   question: string,
   thought: string,
   language: Language,
   errors: AiErrors,
-): Promise<string> {
-  return requestModelResponse(
+): Promise<string[]> {
+  const data = await requestAiResponse(
     { type: 'comment', language, question, thought },
     errors,
   )
+
+  if (!Array.isArray(data.comments)) {
+    const legacyComment = data.response?.trim()
+    if (legacyComment) return [legacyComment]
+    throw new AiRequestError(errors.empty)
+  }
+
+  const comments: string[] = []
+  const seen = new Set<string>()
+  for (const candidate of data.comments) {
+    if (typeof candidate !== 'string') continue
+    const comment = candidate.trim()
+    const normalized = comment.normalize('NFKC').replace(/\s+/g, ' ').toLocaleLowerCase()
+    if (!normalized || seen.has(normalized)) continue
+
+    seen.add(normalized)
+    comments.push(comment)
+    if (comments.length === 2) break
+  }
+
+  if (comments.length === 0) throw new AiRequestError(errors.empty)
+  return comments
 }
