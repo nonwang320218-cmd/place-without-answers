@@ -1,0 +1,98 @@
+[
+  {
+    "id": 1,
+    "category": "philosophy",
+    "zh": { "question": "下班回家后，你最想先做的一件小事是什么？" },
+    "en": { "question": "What small thing do you most want to do when you get home from work?" }
+  },
+  {
+    "id": 2,
+    "category": "philosophy",
+    "zh": { "question": "今天吃什么，为什么每天都像一道必答题？" },
+    "en": { "question": "What should we eat today, and why is it a daily exam?" }
+  },
+  {
+    "id": 3,
+    "category": "philosophy",
+    "zh": { "question": "买菜时，你会先看价格还是先想今晚吃什么？" },
+    "en": { "question": "At the grocery store, do you check prices or plan dinner first?" }
+  },
+  {
+    "id": 4,
+    "category": "philosophy",
+    "zh": { "question": "闹钟响了以后，你通常要和被窝谈几轮？" },
+    "en": { "question": "How many rounds of negotiation do you have with your bed after the alarm rings?" }
+  },
+  {
+    "id": 5,
+    "category": "absurd",
+    "zh": { "question": "家务做完的那一刻，为什么总像马上又要重来？" },
+    "en": { "question": "Why does finishing the chores feel like starting them again immediately?" }
+  },
+  {
+    "id": 6,
+    "category": "absurd",
+    "zh": { "question": "手机只剩百分之十电时，你会先找插座还是先找希望？" },
+    "en": { "question": "At 10% battery, do you look for an outlet or for hope first?" }
+  },
+  {
+    "id": 7,
+    "category": "absurd",
+    "zh": { "question": "洗衣机里的袜子，是不是总有一只想独自发展？" },
+    "en": { "question": "Does one sock in every wash always want to strike out on its own?" }
+  },
+  {
+    "id": 8,
+    "category": "absurd",
+    "zh": { "question": "周末的计划，通常在哪一步变成了躺着？" },
+    "en": { "question": "At what point do your weekend plans usually turn into lying down?" }
+  },
+  {
+    "id": 9,
+    "category": "humanity",
+    "zh": { "question": "朋友问“吃了吗”，你会认真汇报还是直接约饭？" },
+    "en": { "question": "When a friend asks if you've eaten, do you report back or make dinner plans?" }
+  },
+  {
+    "id": 10,
+    "category": "humanity",
+    "zh": { "question": "你说“等一下就做”的事，通常要等多久？" },
+    "en": { "question": "How long does “I'll do it in a minute” usually take?" }
+  },
+  {
+    "id": 11,
+    "category": "humanity",
+    "zh": { "question": "家人群里发了消息，你会秒回还是先观察气氛？" },
+    "en": { "question": "Do you reply to the family group chat right away or read the room first?" }
+  },
+  {
+    "id": 12,
+    "category": "humanity",
+    "zh": { "question": "工作日最让你期待的五分钟，通常出现在什么时候？" },
+    "en": { "question": "When do the five most-awaited minutes of your workday usually happen?" }
+  },
+  {
+    "id": 13,
+    "category": "useless",
+    "zh": { "question": "外卖到了以后，你会立刻吃，还是先拍一张证明它来过？" },
+    "en": { "question": "When delivery arrives, do you eat right away or take a photo to prove it came?" }
+  },
+  {
+    "id": 14,
+    "category": "useless",
+    "zh": { "question": "购物车里的东西，最后有几样真的认识你家？" },
+    "en": { "question": "How many things in your shopping cart actually make it home with you?" }
+  },
+  {
+    "id": 15,
+    "category": "useless",
+    "zh": { "question": "冰箱里那盒剩菜，你打算什么时候和它正式告别？" },
+    "en": { "question": "When are you finally going to say goodbye to that leftover in the fridge?" }
+  },
+  {
+    "id": 16,
+    "category": "useless",
+    "zh": { "question": "回家后你先换衣服，还是先假装今天已经结束？" },
+    "en": { "question": "When you get home, do you change clothes or pretend the day is already over first?" }
+  }
+]
