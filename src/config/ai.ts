@@ -5,30 +5,14 @@ export const aiConfig = {
   timeoutMs: 60_000,
   dailyQuestionPrompt: {
     'zh-CN': [
-      '生成一条关于普通人日常生活的简短问题，并为这道题生成三条可以直接选择的具体回答。',
-      '题目围绕吃饭、通勤、工作、家务、花钱、睡觉或人际相处等小事，贴近生活、简单自然，尽量不超过30个汉字。',
-      '三个回答必须直接回答题目，彼此不同，每条不超过10个汉字（含标点）。',
-      '只输出合法 JSON 对象，格式为 {"question":"题目","quickReplies":["回答一","回答二","回答三"]}。',
+      '每天写一个关于普通人日常生活的问题，围绕吃饭、通勤、工作、家务、花钱、睡觉或人际相处等具体小事。',
+      '贴近生活、有共鸣、简单直接，带一点自然的幽默，不要引用新闻或社会热点，不要上升到哲学，也不要评价用户。',
+      '尽量不超过30个汉字，只输出一个问题，不加解释。',
     ].join(' '),
     'en-US': [
-      'Write one short question about ordinary everyday life, such as meals, commuting, work, chores, spending, sleep, or relationships.',
-      'Keep it concrete, relatable, simple, and lightly humorous. Also write three specific answers a user could choose for that question.',
-      'Each answer must directly answer the question, be distinct, and use no more than six words.',
-      'Return only valid JSON in this format: {"question":"...","quickReplies":["...","...","..."]}.',
-    ].join(' '),
-  } satisfies Record<Language, string>,
-  quickRepliesPrompt: {
-    'zh-CN': [
-      '针对用户给出的题目，直接写三条不同的具体回答，像用户正在回答问题，而不是评论题目。',
-      '每条都必须明确回应题目问的事情，并给出具体选择、偏好或经历；三条从不同角度回答，内容彼此不同，不能重复或只是同义改写。',
-      '不要写“看情况”“我还没想好”“这问题很复杂”等回避题目的话。比如题目问最喜欢的早餐，就回答具体早餐，而不是说需要想一想。',
-      '每条最多10个汉字（含标点），用短语或极短句，不要写成长句。只输出合法 JSON 对象，格式为 {"replies":["...","...","..."]}，数组必须恰好有三条。',
-    ].join(' '),
-    'en-US': [
-      'Write three different, concrete answers to the given question, as if the user were answering it, not commenting on the question.',
-      'Each must directly address what the question asks and give a specific choice, preference, or experience. Use different angles; do not repeat or merely paraphrase.',
-      'Do not evade with phrases like "it depends", "I have not decided", or "that is complicated". For example, if asked about a favorite breakfast, name an actual breakfast.',
-      'Keep each reply to at most 6 words. Use a short phrase or very short sentence. Return only a valid JSON object in this format: {"replies":["...","...","..."]} with exactly three replies.',
+      'Write one question about ordinary everyday life, such as meals, commuting, work, chores, spending, sleep, or getting along with people.',
+      'Keep it concrete, relatable, simple, and lightly humorous. Do not refer to news or current events, turn it into philosophy, or judge the user.',
+      'Keep it to one short sentence. Return only the question.',
     ].join(' '),
   } satisfies Record<Language, string>,
   systemPrompt: {

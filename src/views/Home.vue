@@ -8,12 +8,7 @@ import type { Language } from '../composables/useLanguage'
 import { useLanguage } from '../composables/useLanguage'
 import questions from '../data/questions.json'
 import quotes from '../data/quotes.json'
-import {
-  requestComment,
-  requestDailyContent,
-  requestQuickReplies,
-  type DailyContent,
-} from '../services/aiService'
+import { requestComment, requestDailyQuestion } from '../services/aiService'
 
 const { t, locale } = useI18n()
 const { language } = useLanguage()
@@ -25,20 +20,17 @@ const comment = ref('')
 const error = ref('')
 const loading = ref(false)
 const dailyNotice = ref('')
-const quickReplies = ref([
+const quickReplies = computed(() => [
   t('home.quickReplyOne'),
   t('home.quickReplyTwo'),
   t('home.quickReplyThree'),
 ])
-const quickRepliesLoading = ref(false)
-const quickRepliesFallback = ref(true)
 const canSubmit = computed(() => thought.value.trim().length > 0 && !loading.value)
 const currentQuestionText = computed(() =>
   language.value === 'zh-CN' ? activeQuestion.value.zh.question : activeQuestion.value.en.question,
 )
 let latestQuestionRequest = 0
 let latestCommentRequest = 0
-let latestQuickRepliesRequest = 0
 let userInteractedWithQuestion = false
 
 function getAiErrors() {
@@ -47,7 +39,6 @@ function getAiErrors() {
     connection: t('errors.connection'),
     http: (status: number) => t('errors.http', { status }),
     empty: t('errors.empty'),
-    invalidQuickReplies: t('errors.invalidQuickReplies'),
     unknown: t('errors.unknown'),
   }
 }
@@ -57,61 +48,24 @@ function getTodayKey() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
-function getFallbackQuickReplies() {
-  return [
-    t('home.quickReplyOne'),
-    t('home.quickReplyTwo'),
-    t('home.quickReplyThree'),
-  ]
-}
-
-function isValidQuickReplies(value: unknown, languageCode: Language): value is string[] {
-  if (!Array.isArray(value) || value.length !== 3 ||
-      !value.every((reply): reply is string => typeof reply === 'string' && reply.trim().length > 0))
-    return false
-
-  const replies = value.map((reply) => reply.trim())
-  const normalized = replies.map((reply) =>
-    reply.normalize('NFKC').replace(/\s+/g, ' ').toLocaleLowerCase(),
-  )
-  const tooLong = replies.some((reply) => languageCode === 'zh-CN'
-    ? Array.from(reply).length > 10
-    : reply.split(/\s+/).length > 6,
-  )
-  return new Set(normalized).size === 3 && !tooLong
-}
-
-function getCachedDailyContent(languageCode: Language): DailyContent | null {
+function getCachedDailyQuestion(languageCode: Language) {
   try {
-    const cached = localStorage.getItem(`daily-content:${getTodayKey()}:${languageCode}`)
-    if (!cached) return null
-
-    const value: unknown = JSON.parse(cached)
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
-    const content = value as { question?: unknown; quickReplies?: unknown }
-    if (typeof content.question !== 'string' || !content.question.trim() ||
-        !isValidQuickReplies(content.quickReplies, languageCode))
-      return null
-
-    return { question: content.question.trim(), quickReplies: content.quickReplies }
+    return localStorage.getItem(`daily-question:${getTodayKey()}:${languageCode}`)
   } catch {
     dailyNotice.value = t('errors.dailyCache')
     return null
   }
 }
 
-function saveCachedDailyContent(languageCode: Language, content: DailyContent) {
+function saveCachedDailyQuestion(languageCode: Language, question: string) {
   try {
-    localStorage.setItem(
-      `daily-content:${getTodayKey()}:${languageCode}`,
-      JSON.stringify(content),
-    )
+    localStorage.setItem(`daily-question:${getTodayKey()}:${languageCode}`, question)
   } catch {
     dailyNotice.value = t('errors.dailyCache')
   }
 }
 
-function setDailyContent(content: DailyContent, languageCode: Language) {
+function setDailyQuestion(question: string, languageCode: Language) {
   const updatedQuestion: Question = activeQuestion.value.id === 0
     ? activeQuestion.value
     : {
@@ -121,46 +75,35 @@ function setDailyContent(content: DailyContent, languageCode: Language) {
         en: { question: '' },
       }
 
-  if (languageCode === 'zh-CN') updatedQuestion.zh.question = content.question
-  else updatedQuestion.en.question = content.question
+  if (languageCode === 'zh-CN') updatedQuestion.zh.question = question
+  else updatedQuestion.en.question = question
   activeQuestion.value = updatedQuestion
-  quickReplies.value = content.quickReplies
-  quickRepliesFallback.value = false
-  quickRepliesLoading.value = false
 }
 
 async function updateDailyQuestion(languageCode: Language) {
   if (userInteractedWithQuestion && activeQuestion.value.id !== 0) return
 
   const requestId = ++latestQuestionRequest
-  const cachedContent = getCachedDailyContent(languageCode)
-  if (cachedContent) {
+  const cachedQuestion = getCachedDailyQuestion(languageCode)
+  if (cachedQuestion) {
     if (language.value === languageCode && requestId === latestQuestionRequest)
-      setDailyContent(cachedContent, languageCode)
+      setDailyQuestion(cachedQuestion, languageCode)
     return
   }
 
-  if (language.value === languageCode) {
-    quickReplies.value = []
-    quickRepliesLoading.value = true
-    quickRepliesFallback.value = false
-  }
-
   try {
-    const content = await requestDailyContent(languageCode, getAiErrors())
+    const question = (await requestDailyQuestion(languageCode, getAiErrors())).trim()
+    if (!question) throw new Error(t('errors.empty'))
 
-    saveCachedDailyContent(languageCode, content)
+    saveCachedDailyQuestion(languageCode, question)
     if (language.value === languageCode &&
       requestId === latestQuestionRequest &&
       (!userInteractedWithQuestion || activeQuestion.value.id === 0))
-      setDailyContent(content, languageCode)
+      setDailyQuestion(question, languageCode)
   } catch (reason) {
     if (language.value === languageCode && requestId === latestQuestionRequest) {
-      console.error('Failed to generate the daily question and quick replies.', reason)
+      console.error('Failed to generate the daily question.', reason)
       dailyNotice.value = t('errors.dailyQuestion')
-      quickReplies.value = getFallbackQuickReplies()
-      quickRepliesFallback.value = true
-      quickRepliesLoading.value = false
     }
   }
 }
@@ -172,41 +115,11 @@ watch(thought, (value) => {
 watch(language, (languageCode) => {
   if (activeQuestion.value.id === 0)
     void updateDailyQuestion(languageCode)
-  else
-    void loadQuickReplies(currentQuestionText.value, languageCode)
 })
 
 onMounted(() => {
   void updateDailyQuestion(language.value)
 })
-
-async function loadQuickReplies(
-  questionText = currentQuestionText.value,
-  languageCode = language.value,
-) {
-  if (!questionText.trim()) return
-
-  const requestId = ++latestQuickRepliesRequest
-  quickReplies.value = getFallbackQuickReplies()
-  quickRepliesLoading.value = true
-  quickRepliesFallback.value = true
-
-  try {
-    const replies = await requestQuickReplies(questionText, languageCode, getAiErrors())
-    if (requestId === latestQuickRepliesRequest) {
-      quickReplies.value = replies
-      quickRepliesFallback.value = false
-    }
-  } catch (reason) {
-    if (requestId === latestQuickRepliesRequest) {
-      console.error('Failed to generate quick replies; using generic options.', reason)
-      quickReplies.value = getFallbackQuickReplies()
-      quickRepliesFallback.value = true
-    }
-  } finally {
-    if (requestId === latestQuickRepliesRequest) quickRepliesLoading.value = false
-  }
-}
 
 function chooseAnotherQuestion() {
   userInteractedWithQuestion = true
@@ -214,7 +127,6 @@ function chooseAnotherQuestion() {
   const alternatives = allQuestions.filter((question) => question.id !== activeQuestion.value.id)
   activeQuestion.value = alternatives[Math.floor(Math.random() * alternatives.length)]!
   clearThought()
-  void loadQuickReplies(currentQuestionText.value, language.value)
 }
 
 function clearThought() {
@@ -264,18 +176,8 @@ async function submitThought(quickReply?: string) {
 
     <QuestionDisplay :question="activeQuestion" @another="chooseAnotherQuestion" />
     <div v-if="currentQuestionText" class="quick-replies" aria-live="polite">
-      <span class="quick-replies-label">
-        {{ $t(quickRepliesFallback ? 'home.quickRepliesFallback' : 'home.quickReplyPrompt') }}
-      </span>
-      <p v-if="quickRepliesLoading" class="quick-replies-status" role="status">
-        {{ $t('home.quickRepliesLoading') }}
-      </p>
-      <div
-        v-else-if="quickReplies.length"
-        class="quick-replies-options"
-        role="group"
-        :aria-label="t('home.quickReplyPrompt')"
-      >
+      <span class="quick-replies-label">{{ $t('home.quickReplyPrompt') }}</span>
+      <div class="quick-replies-options" role="group" :aria-label="t('home.quickReplyPrompt')">
         <button
           v-for="quickReply in quickReplies"
           :key="quickReply"

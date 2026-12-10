@@ -10,7 +10,6 @@ interface Env {
         temperature: number
         max_completion_tokens: number
         chat_template_kwargs: { enable_thinking: boolean }
-        response_format?: { type: 'json_object' }
       },
     ): Promise<{
       response?: string
@@ -25,7 +24,6 @@ interface Env {
 
 type AiRequest =
   | { type: 'dailyQuestion'; language: 'zh-CN' | 'en-US' }
-  | { type: 'quickReplies'; language: 'zh-CN' | 'en-US'; question: string }
   | { type: 'comment'; language: 'zh-CN' | 'en-US'; question: string; thought: string }
 
 const maxRequestBytes = 64 * 1024
@@ -88,18 +86,6 @@ function validateRequest(value: unknown): AiRequest {
   if (request.type === 'dailyQuestion')
     return { type: 'dailyQuestion', language: request.language }
 
-  if (request.type === 'quickReplies') {
-    if (typeof request.question !== 'string' || request.question.trim().length === 0 ||
-        request.question.length > maxQuestionLength)
-      throw new InvalidRequestError('The question is missing or too long.')
-
-    return {
-      type: 'quickReplies',
-      language: request.language,
-      question: request.question.trim(),
-    }
-  }
-
   if (request.type !== 'comment')
     throw new InvalidRequestError('The request type is not supported.')
 
@@ -125,69 +111,9 @@ function getUserMessage(request: AiRequest): string {
       ? '请生成今天的生活问题。'
       : 'Please generate today’s everyday-life question.'
 
-  if (request.type === 'quickReplies')
-    return request.language === 'zh-CN'
-      ? `题目：${request.question}`
-      : `Question: ${request.question}`
-
   return request.language === 'zh-CN'
     ? `问题：${request.question}\n\n我的想法：${request.thought}`
     : `Question: ${request.question}\n\nMy thought: ${request.thought}`
-}
-
-function parseJsonObject(content: string): Record<string, unknown> {
-  const jsonStart = content.indexOf('{')
-  const jsonEnd = content.lastIndexOf('}')
-  if (jsonStart < 0 || jsonEnd <= jsonStart)
-    throw new Error('The model did not return a JSON object.')
-
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(content.slice(jsonStart, jsonEnd + 1)) as unknown
-  } catch {
-    throw new Error('The model returned invalid JSON.')
-  }
-
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed))
-    throw new Error('The model response was not a JSON object.')
-  return parsed as Record<string, unknown>
-}
-
-function parseQuickReplies(value: unknown, language: AiRequest['language']): string[] {
-  if (!Array.isArray(value))
-    throw new Error('The model response did not contain a replies array.')
-
-  const replies: string[] = []
-  const seen = new Set<string>()
-  for (const candidate of value) {
-    if (typeof candidate !== 'string') continue
-    const reply = candidate.trim()
-    const normalized = reply.normalize('NFKC').replace(/\s+/g, ' ').toLocaleLowerCase()
-    const tooLong = language === 'zh-CN'
-      ? Array.from(reply).length > 10
-      : reply.split(/\s+/).length > 6
-    if (!normalized || seen.has(normalized) || tooLong) continue
-
-    seen.add(normalized)
-    replies.push(reply)
-    if (replies.length === 3) break
-  }
-
-  if (replies.length !== 3)
-    throw new Error('The model must return three distinct quick replies.')
-  return replies
-}
-
-function parseDailyContent(content: string, language: AiRequest['language']) {
-  const parsed = parseJsonObject(content)
-  const question = typeof parsed.question === 'string' ? parsed.question.trim() : ''
-  if (!question || question.length > maxQuestionLength)
-    throw new Error('The model must return a valid daily question.')
-
-  return {
-    question,
-    quickReplies: parseQuickReplies(parsed.quickReplies, language),
-  }
 }
 
 async function handleAiRequest(request: Request, env: Env): Promise<Response> {
@@ -221,9 +147,7 @@ async function handleAiRequest(request: Request, env: Env): Promise<Response> {
     const messages = [
       { role: 'system' as const, content: input.type === 'dailyQuestion'
         ? aiConfig.dailyQuestionPrompt[input.language]
-        : input.type === 'quickReplies'
-          ? aiConfig.quickRepliesPrompt[input.language]
-          : aiConfig.systemPrompt[input.language] },
+        : aiConfig.systemPrompt[input.language] },
       { role: 'user' as const, content: getUserMessage(input) },
     ]
 
@@ -240,8 +164,7 @@ async function handleAiRequest(request: Request, env: Env): Promise<Response> {
           messages,
           stream: false,
           think: false,
-          ...(input.type !== 'comment' ? { format: 'json' } : {}),
-          options: { temperature: 1.0, num_predict: input.type === 'comment' ? 256 : 512 },
+          options: { temperature: 1.0, num_predict: 256 },
         }),
       })
       const result = await ollamaResponse.json() as {
@@ -256,11 +179,8 @@ async function handleAiRequest(request: Request, env: Env): Promise<Response> {
       const result = await env.AI.run(env.AI_MODEL, {
         messages,
         temperature: 1.0,
-        max_completion_tokens: input.type === 'comment' ? 256 : 512,
+        max_completion_tokens: 256,
         chat_template_kwargs: { enable_thinking: false },
-        ...(input.type !== 'comment'
-          ? { response_format: { type: 'json_object' as const } }
-          : {}),
       })
       response = result.choices?.[0]?.message?.content?.trim() || result.response?.trim()
     }
@@ -269,11 +189,6 @@ async function handleAiRequest(request: Request, env: Env): Promise<Response> {
       console.error(`${provider} returned an empty response.`)
       return jsonResponse({ error: 'The AI service returned an empty response.' }, 502)
     }
-    if (input.type === 'dailyQuestion')
-      return jsonResponse(parseDailyContent(response, input.language))
-    if (input.type === 'quickReplies')
-      return jsonResponse({ quickReplies: parseQuickReplies(parseJsonObject(response).quickReplies, input.language) })
-
     return jsonResponse({ response })
   } catch (error) {
     console.error(`${provider} request failed.`, error)

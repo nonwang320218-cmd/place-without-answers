@@ -3,20 +3,12 @@ import type { Language } from '../composables/useLanguage'
 
 interface AiResponse {
   response?: string
-  question?: unknown
-  quickReplies?: unknown
 }
 
 class AiRequestError extends Error {}
 
-export interface DailyContent {
-  question: string
-  quickReplies: string[]
-}
-
 type AiRequest =
   | { type: 'dailyQuestion'; language: Language }
-  | { type: 'quickReplies'; language: Language; question: string }
   | { type: 'comment'; language: Language; question: string; thought: string }
 
 interface AiErrors {
@@ -24,7 +16,6 @@ interface AiErrors {
   connection: string
   http: (status: number) => string
   empty: string
-  invalidQuickReplies: string
   unknown: string
 }
 
@@ -72,41 +63,11 @@ async function requestModelResponse(
   return content
 }
 
-function validateQuickReplies(
-  value: unknown,
+export function requestDailyQuestion(
   language: Language,
   errors: AiErrors,
-): string[] {
-  if (!Array.isArray(value) || value.length !== 3 ||
-      !value.every((reply): reply is string => typeof reply === 'string' && reply.trim().length > 0))
-    throw new AiRequestError(errors.invalidQuickReplies)
-
-  const replies = value.map((reply) => reply.trim())
-  const normalized = replies.map((reply) =>
-    reply.normalize('NFKC').replace(/\s+/g, ' ').toLocaleLowerCase(),
-  )
-  const tooLong = replies.some((reply) => language === 'zh-CN'
-    ? Array.from(reply).length > 10
-    : reply.split(/\s+/).length > 6,
-  )
-  if (new Set(normalized).size !== 3 || tooLong)
-    throw new AiRequestError(errors.invalidQuickReplies)
-
-  return replies
-}
-
-export async function requestDailyContent(
-  language: Language,
-  errors: AiErrors,
-): Promise<DailyContent> {
-  const data = await requestAiResponse({ type: 'dailyQuestion', language }, errors)
-  const question = typeof data.question === 'string' ? data.question.trim() : ''
-  if (!question) throw new AiRequestError(errors.empty)
-
-  return {
-    question,
-    quickReplies: validateQuickReplies(data.quickReplies, language, errors),
-  }
+): Promise<string> {
+  return requestModelResponse({ type: 'dailyQuestion', language }, errors)
 }
 
 export function requestComment(
@@ -119,16 +80,4 @@ export function requestComment(
     { type: 'comment', language, question, thought },
     errors,
   )
-}
-
-export async function requestQuickReplies(
-  question: string,
-  language: Language,
-  errors: AiErrors,
-): Promise<string[]> {
-  const data = await requestAiResponse(
-    { type: 'quickReplies', question, language },
-    errors,
-  )
-  return validateQuickReplies(data.quickReplies, language, errors)
 }
