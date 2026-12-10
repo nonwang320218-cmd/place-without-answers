@@ -15,6 +15,20 @@ export const aiConfig = {
       'Keep it to one short sentence. Return only the question.',
     ].join(' '),
   } satisfies Record<Language, string>,
+  quickRepliesPrompt: {
+    'zh-CN': [
+      '针对用户给出的题目，直接写三条不同的具体回答，像用户正在回答问题，而不是评论题目。',
+      '每条都必须明确回应题目问的事情，并给出具体选择、偏好或经历；三条从不同角度回答，内容彼此不同，不能重复或只是同义改写。',
+      '不要写“看情况”“我还没想好”“这问题很复杂”等回避题目的话。比如题目问最喜欢的早餐，就回答具体早餐，而不是说需要想一想。',
+      '每条最多10个汉字（含标点），用短语或极短句，不要写成长句。只输出合法 JSON 对象，格式为 {"replies":["...","...","..."]}，数组必须恰好有三条。',
+    ].join(' '),
+    'en-US': [
+      'Write three different, concrete answers to the given question, as if the user were answering it, not commenting on the question.',
+      'Each must directly address what the question asks and give a specific choice, preference, or experience. Use different angles; do not repeat or merely paraphrase.',
+      'Do not evade with phrases like "it depends", "I have not decided", or "that is complicated". For example, if asked about a favorite breakfast, name an actual breakfast.',
+      'Keep each reply to at most 6 words. Use a short phrase or very short sentence. Return only a valid JSON object in this format: {"replies":["...","...","..."]} with exactly three replies.',
+    ].join(' '),
+  } satisfies Record<Language, string>,
   systemPrompt: {
     
 'zh-CN': [

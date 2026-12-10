@@ -21,6 +21,10 @@ export default {
     dailyTag: "Today's life question",
     questionLabel: "A question for today",
     another: 'Another question',
+    quickReplyPrompt: 'Pick a reply and see what Ashui says',
+    quickRepliesLoading: 'Ashui is coming up with options…',
+    quickRepliesError: "Couldn't generate options this time.",
+    quickRepliesRetry: 'Try again',
     categories: {
       philosophy: 'Everyday choices',
       absurd: 'Daily surprises',
@@ -61,9 +65,10 @@ export default {
   },
   errors: {
     timeout: 'That took a while. The model may still be loading; you can try again shortly.',
-    connection: 'Could not reach the cloud Ashui service. Check your connection and try again.',
-    http: 'The cloud Ashui service returned an error (HTTP {status}). Please try again later.',
+    connection: 'Could not reach Ashui. Check your connection or local model service and try again.',
+    http: 'The Ashui service returned an error (HTTP {status}). Please try again later.',
     empty: 'The model returned no words this time. Try again, or choose another question.',
+    invalidQuickReplies: 'The model did not return three distinct options. Please try again.',
     unknown: 'Something unexpected happened. Please try again in a moment.',
     dailyQuestion: "Today's everyday question couldn't be generated; here's one from the collection instead.",
     dailyCache: "This browser couldn't save today's question, so it may be generated again after a refresh.",

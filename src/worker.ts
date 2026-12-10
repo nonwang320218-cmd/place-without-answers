@@ -24,6 +24,7 @@ interface Env {
 
 type AiRequest =
   | { type: 'dailyQuestion'; language: 'zh-CN' | 'en-US' }
+  | { type: 'quickReplies'; language: 'zh-CN' | 'en-US'; question: string }
   | { type: 'comment'; language: 'zh-CN' | 'en-US'; question: string; thought: string }
 
 const maxRequestBytes = 64 * 1024
@@ -86,6 +87,18 @@ function validateRequest(value: unknown): AiRequest {
   if (request.type === 'dailyQuestion')
     return { type: 'dailyQuestion', language: request.language }
 
+  if (request.type === 'quickReplies') {
+    if (typeof request.question !== 'string' || request.question.trim().length === 0 ||
+        request.question.length > maxQuestionLength)
+      throw new InvalidRequestError('The question is missing or too long.')
+
+    return {
+      type: 'quickReplies',
+      language: request.language,
+      question: request.question.trim(),
+    }
+  }
+
   if (request.type !== 'comment')
     throw new InvalidRequestError('The request type is not supported.')
 
@@ -111,9 +124,52 @@ function getUserMessage(request: AiRequest): string {
       ? '请生成今天的生活问题。'
       : 'Please generate today’s everyday-life question.'
 
+  if (request.type === 'quickReplies')
+    return request.language === 'zh-CN'
+      ? `题目：${request.question}`
+      : `Question: ${request.question}`
+
   return request.language === 'zh-CN'
     ? `问题：${request.question}\n\n我的想法：${request.thought}`
     : `Question: ${request.question}\n\nMy thought: ${request.thought}`
+}
+
+function parseQuickReplies(content: string, language: AiRequest['language']): string[] {
+  const jsonStart = content.indexOf('{')
+  const jsonEnd = content.lastIndexOf('}')
+  if (jsonStart < 0 || jsonEnd <= jsonStart)
+    throw new Error('The model did not return a JSON object for quick replies.')
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(content.slice(jsonStart, jsonEnd + 1)) as unknown
+  } catch {
+    throw new Error('The model returned invalid JSON for quick replies.')
+  }
+
+  if (typeof parsed !== 'object' || parsed === null ||
+      !('replies' in parsed) || !Array.isArray(parsed.replies))
+    throw new Error('The model response did not contain a replies array.')
+
+  const replies: string[] = []
+  const seen = new Set<string>()
+  for (const candidate of parsed.replies) {
+    if (typeof candidate !== 'string') continue
+    const reply = candidate.trim()
+    const normalized = reply.normalize('NFKC').replace(/\s+/g, ' ').toLocaleLowerCase()
+    const tooLong = language === 'zh-CN'
+      ? Array.from(reply).length > 10
+      : reply.split(/\s+/).length > 6
+    if (!normalized || seen.has(normalized) || tooLong) continue
+
+    seen.add(normalized)
+    replies.push(reply)
+    if (replies.length === 3) break
+  }
+
+  if (replies.length !== 3)
+    throw new Error('The model must return three distinct quick replies.')
+  return replies
 }
 
 async function handleAiRequest(request: Request, env: Env): Promise<Response> {
@@ -147,7 +203,9 @@ async function handleAiRequest(request: Request, env: Env): Promise<Response> {
     const messages = [
       { role: 'system' as const, content: input.type === 'dailyQuestion'
         ? aiConfig.dailyQuestionPrompt[input.language]
-        : aiConfig.systemPrompt[input.language] },
+        : input.type === 'quickReplies'
+          ? aiConfig.quickRepliesPrompt[input.language]
+          : aiConfig.systemPrompt[input.language] },
       { role: 'user' as const, content: getUserMessage(input) },
     ]
 
@@ -164,7 +222,8 @@ async function handleAiRequest(request: Request, env: Env): Promise<Response> {
           messages,
           stream: false,
           think: false,
-          options: { temperature: 1.0, num_predict: 256 },
+          ...(input.type === 'quickReplies' ? { format: 'json' } : {}),
+          options: { temperature: 1.0, num_predict: input.type === 'quickReplies' ? 512 : 256 },
         }),
       })
       const result = await ollamaResponse.json() as {
@@ -179,7 +238,7 @@ async function handleAiRequest(request: Request, env: Env): Promise<Response> {
       const result = await env.AI.run(env.AI_MODEL, {
         messages,
         temperature: 1.0,
-        max_completion_tokens: 256,
+        max_completion_tokens: input.type === 'quickReplies' ? 512 : 256,
         chat_template_kwargs: { enable_thinking: false },
       })
       response = result.choices?.[0]?.message?.content?.trim() || result.response?.trim()
@@ -189,6 +248,9 @@ async function handleAiRequest(request: Request, env: Env): Promise<Response> {
       console.error(`${provider} returned an empty response.`)
       return jsonResponse({ error: 'The AI service returned an empty response.' }, 502)
     }
+    if (input.type === 'quickReplies')
+      return jsonResponse({ quickReplies: parseQuickReplies(response, input.language) })
+
     return jsonResponse({ response })
   } catch (error) {
     console.error(`${provider} request failed.`, error)

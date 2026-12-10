@@ -21,6 +21,10 @@ export default {
     dailyTag: '今日生活题',
     questionLabel: '今天的问题',
     another: '换一个问题',
+    quickReplyPrompt: '选一句回答，看看阿水怎么说',
+    quickRepliesLoading: '阿水正在想几个选项……',
+    quickRepliesError: '暂时没能生成选项。',
+    quickRepliesRetry: '再试一次',
     categories: {
       philosophy: '生活选择',
       absurd: '日常意外',
@@ -61,9 +65,10 @@ export default {
   },
   errors: {
     timeout: '等待太久了。模型可能正在慢慢加载，稍后可以再试。',
-    connection: '没有连上云端阿水服务，请检查网络连接后重试。',
-    http: '云端阿水服务返回了错误（HTTP {status}）。请稍后重试。',
+    connection: '没有连上阿水服务，请检查网络或本地模型服务后重试。',
+    http: '阿水服务返回了错误（HTTP {status}）。请稍后重试。',
     empty: '模型没有给出文字回复。再问一次，或换一个问题试试。',
+    invalidQuickReplies: '模型没有返回三条不同的选项，请重试。',
     unknown: '刚才发生了一点意外。请稍后重试。',
     dailyQuestion: '今天的生活题暂时没生成，先看看下面的问题。',
     dailyCache: '浏览器无法保存今天的问题，刷新页面后可能会重新生成。',
