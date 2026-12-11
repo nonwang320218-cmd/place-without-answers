@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://place-without-answers.nonwang320218.workers.dev/sitemap.xml
