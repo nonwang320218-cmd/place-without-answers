@@ -30,9 +30,11 @@ pnpm preview
 
 GitHub Actions 自动部署需要在仓库设置以下 Actions secrets：`CLOUDFLARE_API_TOKEN`（具有 Workers Scripts 编辑权限及 Workers AI 使用权限的 API Token）和 `CLOUDFLARE_ACCOUNT_ID`。配置后，推送到 `main` 或手动运行 “Deploy to Cloudflare Workers” 工作流即可部署。不要把 API Token 写入代码或 `VITE_` 环境变量。
 
-本地可以用 Ollama 测试，不需要把请求发到 Cloudflare。安装并启动 Ollama，下载模型后，将 `.dev.vars.example` 复制为 `.dev.vars`（该文件已被 Git 忽略）；默认配置使用 `gemma4:e2b-it-q4_K_M`。然后在一个终端运行 `pnpm exec wrangler dev --port 8787`，另一个终端运行 `pnpm dev`；Vite 会把 `/api` 请求代理给 Worker，Worker 再调用 `http://127.0.0.1:11434`。
+本地开发默认由 Vite 将 `/api` 代理到已部署的 Worker：运行 `pnpm dev` 后，终端会打印实际代理目标。此模式使用线上 Cloudflare Workers AI，产生正常用量费用；提交的想法会发送到 Cloudflare。
 
-若要改用 Cloudflare Workers AI 本地开发，删除 `.dev.vars` 或将 `AI_PROVIDER` 改为 `cloudflare`。此时请求会远程调用 Cloudflare 并产生正常用量费用，需要已登录且账户已启用 Workers AI。
+如果开发电脑需要 HTTP 代理访问外网，在 `.env.development.local` 设置 `VITE_HTTPS_PROXY`，例如 `VITE_HTTPS_PROXY=http://127.0.0.1:7890`；Vite 会打印代理目标及使用的网络代理。
+
+若要改用本地 Ollama，安装并启动 Ollama、下载模型，并将 `.dev.vars.example` 复制为 `.dev.vars`（该文件已被 Git 忽略；默认模型为 `gemma4:e2b-it-q4_K_M`）。在 `.env.development.local` 中设置 `VITE_API_PROXY_TARGET=http://localhost:8787`，然后分别运行 `pnpm dev:worker` 和 `pnpm dev`。Vite 会将 `/api` 代理给本地 Worker，再由 Worker 调用 `http://127.0.0.1:11434`。
 
 浏览和更换题目不依赖 AI。阿水服务不可用时，评论区域会显示本地化错误。提交的想法和问题会发送到 Cloudflare Workers AI 生成短评，不会发送给网站访问统计服务。
 
